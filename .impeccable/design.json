@@ -1,0 +1,302 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2025-01-14T12:00:00.000Z",
+  "title": "Design System: Dynamis",
+  "extensions": {
+    "colorMeta": {
+      "electric-rose": {
+        "role": "primary",
+        "displayName": "Electric Rose",
+        "canonical": "#f43f5e",
+        "tonalRamp": [
+          "#4c0519",
+          "#881337",
+          "#9f1239",
+          "#be123c",
+          "#e11d48",
+          "#f43f5e",
+          "#fb7185",
+          "#fda4af",
+          "#fecdd3",
+          "#fee4e2",
+          "#fef3f2"
+        ]
+      },
+      "burn-orange": {
+        "role": "secondary",
+        "displayName": "Burn Orange",
+        "canonical": "#f97316",
+        "tonalRamp": [
+          "#431407",
+          "#7c2d12",
+          "#9a3412",
+          "#c2410c",
+          "#ea580c",
+          "#f97316",
+          "#fb923c",
+          "#fdba74",
+          "#fed7aa",
+          "#ffedd5",
+          "#fff7ed"
+        ]
+      },
+      "emerald-success": {
+        "role": "success",
+        "displayName": "Emerald Success",
+        "canonical": "#10b981",
+        "tonalRamp": [
+          "#022c22",
+          "#064e3b",
+          "#065f46",
+          "#047857",
+          "#059669",
+          "#10b981",
+          "#34d399",
+          "#6ee7b7",
+          "#a7f3d0",
+          "#d1fae5",
+          "#ecfdf5"
+        ]
+      },
+      "surface-base": {
+        "role": "neutral",
+        "displayName": "Void Black",
+        "canonical": "#09090b"
+      },
+      "surface-raised": {
+        "role": "neutral",
+        "displayName": "Surface Raised",
+        "canonical": "#18181b"
+      },
+      "surface-card": {
+        "role": "neutral",
+        "displayName": "Surface Card",
+        "canonical": "#27272a"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Page titles and hero statistics. Used sparingly for maximum impact."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section headers and card titles."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Subsection headers and emphasized labels."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Primary content, descriptions, and form text."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Form labels, stat labels (often uppercase), timestamps, and metadata."
+      }
+    },
+    "shadows": [
+      {
+        "name": "inner-glow",
+        "value": "inset 0 1px 0 0 rgba(255, 255, 255, 0.05)",
+        "purpose": "Subtle top highlight on cards for dimension"
+      },
+      {
+        "name": "glow",
+        "value": "0 0 20px -5px rgba(244, 63, 94, 0.3)",
+        "purpose": "Electric rose glow for primary buttons"
+      },
+      {
+        "name": "glow-lg",
+        "value": "0 0 40px -10px rgba(244, 63, 94, 0.4)",
+        "purpose": "Intensified glow for hover states"
+      },
+      {
+        "name": "modal-shadow",
+        "value": "0 25px 50px -12px rgba(0, 0, 0, 0.5)",
+        "purpose": "Deep shadow for floating modals"
+      }
+    ],
+    "motion": [
+      {
+        "name": "transition-fast",
+        "value": "150ms",
+        "purpose": "Button state changes, hover effects"
+      },
+      {
+        "name": "transition-normal",
+        "value": "300ms",
+        "purpose": "Toast animations, modal transitions"
+      },
+      {
+        "name": "ease-out",
+        "value": "ease-out",
+        "purpose": "Entry animations (toast slide-in)"
+      },
+      {
+        "name": "ease-in",
+        "value": "ease-in",
+        "purpose": "Exit animations (toast slide-out)"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Main call-to-action button with electric rose glow.",
+      "html": "<button class=\"ds-btn-primary\">Add Entry</button>",
+      "css": ".ds-btn-primary { background: #f43f5e; color: #fff; font-weight: 600; padding: 10px 20px; border: none; border-radius: 8px; box-shadow: 0 0 20px -5px rgba(244, 63, 94, 0.3); transition: all 150ms; cursor: pointer; } .ds-btn-primary:hover { background: #fb7185; box-shadow: 0 0 40px -10px rgba(244, 63, 94, 0.4); } .ds-btn-primary:active { background: #e11d48; } .ds-btn-primary:focus-visible { outline: none; box-shadow: 0 0 0 2px #09090b, 0 0 0 4px #f43f5e; } .ds-btn-primary:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Lower-emphasis button for secondary actions.",
+      "html": "<button class=\"ds-btn-secondary\">Cancel</button>",
+      "css": ".ds-btn-secondary { background: #27272a; color: #f4f4f5; font-weight: 500; padding: 10px 20px; border: 1px solid #3f3f46; border-radius: 8px; transition: all 150ms; cursor: pointer; } .ds-btn-secondary:hover { background: #3f3f46; } .ds-btn-secondary:active { background: #52525b; } .ds-btn-secondary:focus-visible { outline: none; box-shadow: 0 0 0 2px #09090b, 0 0 0 4px #f43f5e; }"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Minimal button for inline actions like edit/delete.",
+      "html": "<button class=\"ds-btn-ghost\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7\"/><path d=\"M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z\"/></svg></button>",
+      "css": ".ds-btn-ghost { background: transparent; color: #a1a1aa; padding: 8px; border: none; border-radius: 8px; transition: all 150ms; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; } .ds-btn-ghost:hover { background: #27272a; color: #f4f4f5; } .ds-btn-ghost:active { background: #3f3f46; } .ds-btn-ghost:focus-visible { outline: none; box-shadow: 0 0 0 2px #09090b, 0 0 0 4px #f43f5e; }"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Primary content container with subtle inner glow.",
+      "html": "<div class=\"ds-card\"><p class=\"ds-stat-label\">Current Weight</p><p class=\"ds-stat-value\">82.5 <span class=\"ds-stat-unit\">kg</span></p></div>",
+      "css": ".ds-card { background: #18181b; border: 1px solid #27272a; border-radius: 12px; padding: 24px; box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.05); } .ds-stat-label { font-size: 14px; font-weight: 500; color: #71717a; text-transform: uppercase; letter-spacing: 0.025em; margin: 0 0 4px 0; } .ds-stat-value { font-size: 30px; font-weight: 700; color: #fff; letter-spacing: -0.025em; margin: 0; } .ds-stat-unit { font-size: 18px; color: #71717a; }"
+    },
+    {
+      "name": "Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Text input field for forms.",
+      "html": "<input type=\"text\" class=\"ds-input\" placeholder=\"Enter weight\" />",
+      "css": ".ds-input { width: 100%; background: #18181b; color: #f4f4f5; border: 1px solid #3f3f46; border-radius: 8px; padding: 10px 16px; font-size: 16px; transition: all 150ms; } .ds-input::placeholder { color: #71717a; } .ds-input:focus { outline: none; border-color: #f43f5e; box-shadow: 0 0 0 2px rgba(244, 63, 94, 0.3); }"
+    },
+    {
+      "name": "Badge Primary",
+      "kind": "chip",
+      "refersTo": "badge-primary",
+      "description": "Status indicator with rose tint.",
+      "html": "<span class=\"ds-badge-primary\">Active</span>",
+      "css": ".ds-badge-primary { display: inline-flex; align-items: center; padding: 2px 10px; background: rgba(244, 63, 94, 0.2); color: #fb7185; font-size: 12px; font-weight: 600; border: 1px solid rgba(244, 63, 94, 0.3); border-radius: 9999px; }"
+    },
+    {
+      "name": "Badge Success",
+      "kind": "chip",
+      "refersTo": "badge-success",
+      "description": "Status indicator for positive states.",
+      "html": "<span class=\"ds-badge-success\">Active</span>",
+      "css": ".ds-badge-success { display: inline-flex; align-items: center; padding: 2px 10px; background: rgba(16, 185, 129, 0.2); color: #34d399; font-size: 12px; font-weight: 600; border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 9999px; }"
+    },
+    {
+      "name": "Nav Item",
+      "kind": "nav",
+      "refersTo": "nav-item",
+      "description": "Sidebar navigation link.",
+      "html": "<a href=\"#\" class=\"ds-nav-item ds-nav-item--active\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z\"/><line x1=\"16\" y1=\"8\" x2=\"2\" y2=\"22\"/><line x1=\"17.5\" y1=\"15\" x2=\"9\" y2=\"15\"/></svg><span>Dashboard</span></a>",
+      "css": ".ds-nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; color: #a1a1aa; font-weight: 500; text-decoration: none; border-radius: 8px; border: 1px solid transparent; transition: all 150ms; } .ds-nav-item:hover { background: #27272a; color: #f4f4f5; } .ds-nav-item--active { background: rgba(244, 63, 94, 0.15); color: #fb7185; border-color: rgba(244, 63, 94, 0.3); }"
+    },
+    {
+      "name": "Toast",
+      "kind": "custom",
+      "refersTo": "toast",
+      "description": "Notification message that slides in from right.",
+      "html": "<div class=\"ds-toast ds-toast--success\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M22 11.08V12a10 10 0 1 1-5.93-9.14\"/><polyline points=\"22 4 12 14.01 9 11.01\"/></svg><span>Entry saved</span><button class=\"ds-toast-action\">Undo</button><button class=\"ds-toast-close\">×</button></div>",
+      "css": ".ds-toast { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: #1f1f23; border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 8px; box-shadow: 0 10px 40px -10px rgba(0,0,0,0.5); animation: ds-slideIn 0.3s ease-out; } .ds-toast--success svg { color: #34d399; } .ds-toast span { font-size: 14px; color: #f4f4f5; flex: 1; } .ds-toast-action { background: none; border: none; color: #fb7185; font-size: 14px; font-weight: 500; cursor: pointer; padding: 0; } .ds-toast-close { background: none; border: none; color: #71717a; font-size: 18px; cursor: pointer; padding: 4px; border-radius: 4px; } .ds-toast-close:hover { background: #3f3f46; } @keyframes ds-slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Iron Temple",
+    "overview": "Dynamis embodies the disciplined, powerful atmosphere of a serious training space—a place where effort is sacred and progress is earned. The interface feels like a command center for the dedicated athlete: dark, focused, and built for purpose. Every element serves the mission of tracking and improving.\n\nThe visual language draws from the intensity of late-night training sessions: deep blacks provide focus, electric rose accents mark what matters, and clean typography ensures data is instantly readable between sets. This is not a casual wellness app—it's a tool for people who show up consistently.\n\nProfessional craft is non-negotiable. The interface must feel as serious as the commitment it tracks. No playful illustrations, no gamification gimmicks, no pastel softness. Just clean lines, purposeful color, and respect for the user's time.",
+    "keyCharacteristics": [
+      "Dark-first with intentional, powerful accent colors",
+      "Data-dense but scannable—metrics at a glance",
+      "Professional and serious, never casual or whimsical",
+      "Glow effects suggest energy without overwhelming",
+      "System fonts for maximum performance and native feel"
+    ],
+    "rules": [
+      {
+        "name": "The Glow Rule",
+        "body": "Primary buttons and active navigation items emit a subtle glow (box-shadow with electric rose at 30% opacity). This glow intensifies on hover. No other elements glow—it's reserved for actionable power.",
+        "section": "colors"
+      },
+      {
+        "name": "The Earned Color Rule",
+        "body": "Color indicates meaning, not decoration. Electric rose = action/attention. Emerald = success/active. Orange = secondary data. Gray = neutral/inactive. Never use accent colors purely for visual interest.",
+        "section": "colors"
+      },
+      {
+        "name": "The Stat Hierarchy Rule",
+        "body": "Metric values use display or headline weight at large sizes; their labels use uppercase label style in muted color. The value always dominates visually—users scan numbers, not labels.",
+        "section": "typography"
+      },
+      {
+        "name": "The Breathing Room Rule",
+        "body": "Cards never touch—minimum 16px gap between cards, 24px between sections. Dense data needs generous gutters.",
+        "section": "layout"
+      },
+      {
+        "name": "The No Drop Shadow Rule",
+        "body": "Standard cards and containers do not cast drop shadows. Elevation is shown through background tint (surface-raised vs surface-card) and borders. Only modals, toasts, and tooltips—elements that truly float—use shadows.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Consistent Radius Rule",
+        "body": "All cards use 12px radius. All buttons and inputs use 8px radius. Never mix radius values on elements at the same hierarchy level.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "Do use electric rose (#f43f5e) exclusively for primary actions and active states",
+      "Do maintain the glow effect on primary buttons—it's the signature interaction",
+      "Do use uppercase with wide tracking for stat labels (stat-label class)",
+      "Do keep card padding consistent: 16px on mobile, 24px on desktop",
+      "Do show metric values in bold white, labels in muted uppercase",
+      "Do use emerald (#10b981) for success states and positive changes",
+      "Do ensure all interactive elements have visible focus rings (2px electric rose)"
+    ],
+    "donts": [
+      "Don't use accent colors (rose, orange, emerald) for decorative purposes",
+      "Don't add drop shadows to cards—use tonal layering and inner-glow only",
+      "Don't mix corner radius values at the same hierarchy level",
+      "Don't use light backgrounds or bright surface colors—maintain the dark atmosphere",
+      "Don't add playful illustrations, mascots, or gamification elements",
+      "Don't use thin font weights for headlines—bold (700) or semibold (600) only",
+      "Don't forget the subtle border on cards—it defines edges in the dark space"
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "4b583471a376abed570efd9ee93d3cc7274bee003ffe79ca3a2bbb4af3aa022a"
+  }
+}
