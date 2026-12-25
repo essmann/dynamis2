@@ -1,24 +1,31 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useStore } from '../store';
 import { format, parseISO } from 'date-fns';
 import {
-  LineChart,
-  Line,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
+  Area,
+  AreaChart,
 } from 'recharts';
-import { Plus, Scale, Trash2, Edit2 } from 'lucide-react';
+import { Plus, Scale, Trash2, Edit2, TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import { Modal } from '../components/Modal';
 import { EmptyState } from '../components/EmptyState';
+import { ConfirmDialog } from '../components/ConfirmDialog';
+import { toast } from '../hooks/useToast';
 import type { BodyWeightEntry } from '../types';
 
 export function Weight() {
   const { bodyWeightEntries, addBodyWeight, updateBodyWeight, deleteBodyWeight, settings } = useStore();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<BodyWeightEntry | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState<{ isOpen: boolean; entry: BodyWeightEntry | null }>({
+    isOpen: false,
+    entry: null,
+  });
+  const deletedEntryRef = useRef<BodyWeightEntry | null>(null);
   const [formData, setFormData] = useState({
     date: format(new Date(), 'yyyy-MM-dd'),
     weight: '',
@@ -41,6 +48,7 @@ export function Weight() {
         weight: parseFloat(formData.weight),
         notes: formData.notes || undefined,
       });
+      toast.success('Weight entry updated');
     } else {
       addBodyWeight({
         date: formData.date,
@@ -48,6 +56,7 @@ export function Weight() {
         unit: settings.weightUnit,
         notes: formData.notes || undefined,
       });
+      toast.success('Weight entry added');
     }
 
     setIsModalOpen(false);
@@ -69,14 +78,31 @@ export function Weight() {
     setIsModalOpen(true);
   };
 
-  const handleDelete = (id: string) => {
-    if (confirm('Are you sure you want to delete this entry?')) {
-      deleteBodyWeight(id);
+  const handleDelete = () => {
+    if (deleteConfirm.entry) {
+      deletedEntryRef.current = deleteConfirm.entry;
+      deleteBodyWeight(deleteConfirm.entry.id);
+      toast.success('Entry deleted', {
+        label: 'Undo',
+        onClick: () => {
+          if (deletedEntryRef.current) {
+            addBodyWeight({
+              date: deletedEntryRef.current.date,
+              weight: deletedEntryRef.current.weight,
+              unit: deletedEntryRef.current.unit,
+              notes: deletedEntryRef.current.notes,
+            });
+            toast.success('Entry restored');
+          }
+        },
+      });
     }
   };
 
   // Calculate stats
   const latestWeight = bodyWeightEntries[bodyWeightEntries.length - 1]?.weight;
+  const previousWeight = bodyWeightEntries[bodyWeightEntries.length - 2]?.weight;
+  const weightChange = latestWeight && previousWeight ? latestWeight - previousWeight : null;
   const firstWeight = bodyWeightEntries[0]?.weight;
   const totalChange = latestWeight && firstWeight ? latestWeight - firstWeight : null;
   const lowestWeight = bodyWeightEntries.length > 0 
@@ -90,10 +116,8 @@ export function Weight() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl md:text-3xl font-bold">Body Weight</h1>
-          <p className="text-gray-500 dark:text-gray-400 mt-1">
-            Track your weight over time
-          </p>
+          <h1 className="text-2xl md:text-3xl font-bold text-white tracking-tight">Body Weight</h1>
+          <p className="text-surface-400 mt-1">Track your weight over time</p>
         </div>
         <button
           onClick={() => {
@@ -116,68 +140,102 @@ export function Weight() {
       {bodyWeightEntries.length > 0 && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <div className="card">
-            <p className="text-sm text-gray-500 dark:text-gray-400">Current</p>
-            <p className="text-xl font-bold">{latestWeight} {settings.weightUnit}</p>
+            <p className="stat-label">Current</p>
+            <p className="stat-value mt-1">
+              {latestWeight}
+              <span className="text-lg text-surface-500 ml-1">{settings.weightUnit}</span>
+            </p>
+            {weightChange !== null && (
+              <div className="flex items-center gap-1 mt-2">
+                {weightChange > 0 ? (
+                  <TrendingUp className="w-4 h-4 text-emerald-400" />
+                ) : weightChange < 0 ? (
+                  <TrendingDown className="w-4 h-4 text-primary-400" />
+                ) : (
+                  <Minus className="w-4 h-4 text-surface-500" />
+                )}
+                <span className={`text-sm ${weightChange > 0 ? 'text-emerald-400' : weightChange < 0 ? 'text-primary-400' : 'text-surface-500'}`}>
+                  {weightChange > 0 ? '+' : ''}{weightChange.toFixed(1)}
+                </span>
+              </div>
+            )}
           </div>
           <div className="card">
-            <p className="text-sm text-gray-500 dark:text-gray-400">Total Change</p>
-            <p className={`text-xl font-bold ${totalChange && totalChange > 0 ? 'text-green-500' : totalChange && totalChange < 0 ? 'text-red-500' : ''}`}>
-              {totalChange !== null ? `${totalChange > 0 ? '+' : ''}${totalChange.toFixed(1)} ${settings.weightUnit}` : '-'}
+            <p className="stat-label">Total Change</p>
+            <p className={`stat-value mt-1 ${totalChange && totalChange > 0 ? 'text-emerald-400' : totalChange && totalChange < 0 ? 'text-primary-400' : ''}`}>
+              {totalChange !== null ? `${totalChange > 0 ? '+' : ''}${totalChange.toFixed(1)}` : '—'}
+              <span className="text-lg text-surface-500 ml-1">{totalChange !== null ? settings.weightUnit : ''}</span>
             </p>
           </div>
           <div className="card">
-            <p className="text-sm text-gray-500 dark:text-gray-400">Lowest</p>
-            <p className="text-xl font-bold">{lowestWeight} {settings.weightUnit}</p>
+            <p className="stat-label">Lowest</p>
+            <p className="stat-value mt-1">
+              {lowestWeight}
+              <span className="text-lg text-surface-500 ml-1">{settings.weightUnit}</span>
+            </p>
           </div>
           <div className="card">
-            <p className="text-sm text-gray-500 dark:text-gray-400">Highest</p>
-            <p className="text-xl font-bold">{highestWeight} {settings.weightUnit}</p>
+            <p className="stat-label">Highest</p>
+            <p className="stat-value mt-1">
+              {highestWeight}
+              <span className="text-lg text-surface-500 ml-1">{settings.weightUnit}</span>
+            </p>
           </div>
         </div>
       )}
 
       {/* Chart */}
-      {chartData.length > 0 ? (
+      {chartData.length > 1 ? (
         <div className="card">
-          <h2 className="text-lg font-semibold mb-4">Weight Progress</h2>
+          <h2 className="text-lg font-semibold text-white mb-4">Weight Progress</h2>
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={chartData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#374151" opacity={0.2} />
+              <AreaChart data={chartData}>
+                <defs>
+                  <linearGradient id="weightGradient" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#f43f5e" stopOpacity={0.3} />
+                    <stop offset="100%" stopColor="#f43f5e" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="#27272a" vertical={false} />
                 <XAxis
                   dataKey="date"
-                  tick={{ fontSize: 12 }}
-                  stroke="#9CA3AF"
+                  tick={{ fontSize: 12, fill: '#71717a' }}
+                  axisLine={{ stroke: '#27272a' }}
+                  tickLine={false}
                 />
                 <YAxis
                   domain={['auto', 'auto']}
-                  tick={{ fontSize: 12 }}
-                  stroke="#9CA3AF"
-                  width={50}
-                  tickFormatter={(value) => `${value}`}
+                  tick={{ fontSize: 12, fill: '#71717a' }}
+                  axisLine={false}
+                  tickLine={false}
+                  width={45}
                 />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: '#1F2937',
-                    border: 'none',
+                    backgroundColor: '#1f1f23',
+                    border: '1px solid #3f3f46',
                     borderRadius: '8px',
-                    color: '#F9FAFB',
+                    boxShadow: '0 10px 40px -10px rgba(0,0,0,0.5)',
                   }}
+                  itemStyle={{ color: '#f4f4f5' }}
+                  labelStyle={{ color: '#a1a1aa', marginBottom: '4px' }}
                   formatter={(value) => [`${value} ${settings.weightUnit}`, 'Weight']}
                 />
-                <Line
+                <Area
                   type="monotone"
                   dataKey="weight"
-                  stroke="#0ea5e9"
+                  stroke="#f43f5e"
                   strokeWidth={2}
-                  dot={{ fill: '#0ea5e9', strokeWidth: 0, r: 4 }}
-                  activeDot={{ r: 6, fill: '#0ea5e9' }}
+                  fill="url(#weightGradient)"
+                  dot={{ fill: '#f43f5e', strokeWidth: 0, r: 3 }}
+                  activeDot={{ r: 5, fill: '#f43f5e' }}
                 />
-              </LineChart>
+              </AreaChart>
             </ResponsiveContainer>
           </div>
         </div>
-      ) : (
+      ) : bodyWeightEntries.length === 0 ? (
         <div className="card">
           <EmptyState
             icon={<Scale className="w-8 h-8" />}
@@ -190,45 +248,68 @@ export function Weight() {
             }
           />
         </div>
+      ) : (
+        <div className="card">
+          <div className="text-center py-8">
+            <p className="text-surface-400">Add one more entry to see your progress chart</p>
+          </div>
+        </div>
       )}
 
       {/* Entry List */}
       {bodyWeightEntries.length > 0 && (
         <div className="card">
-          <h2 className="text-lg font-semibold mb-4">History</h2>
+          <h2 className="text-lg font-semibold text-white mb-4">History</h2>
           <div className="space-y-2 max-h-96 overflow-auto">
-            {[...bodyWeightEntries].reverse().map((entry) => (
-              <div
-                key={entry.id}
-                className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg"
-              >
-                <div>
-                  <p className="font-medium">{entry.weight} {entry.unit}</p>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">
-                    {format(parseISO(entry.date), 'EEEE, MMMM d, yyyy')}
-                  </p>
-                  {entry.notes && (
-                    <p className="text-sm text-gray-400 dark:text-gray-500 mt-1">
-                      {entry.notes}
-                    </p>
-                  )}
+            {[...bodyWeightEntries].reverse().map((entry, index) => {
+              const prevEntry = bodyWeightEntries[bodyWeightEntries.length - 1 - index - 1];
+              const change = prevEntry ? entry.weight - prevEntry.weight : null;
+              
+              return (
+                <div
+                  key={entry.id}
+                  className="flex items-center justify-between p-3 bg-surface-800 border border-surface-700 rounded-xl hover:border-surface-600 transition-colors"
+                >
+                  <div className="flex items-center gap-4">
+                    <div className="w-10 h-10 rounded-lg bg-primary-500/20 flex items-center justify-center">
+                      <Scale className="w-5 h-5 text-primary-400" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <p className="font-semibold text-white">{entry.weight} {entry.unit}</p>
+                        {change !== null && (
+                          <span className={`text-xs ${change > 0 ? 'text-emerald-400' : change < 0 ? 'text-primary-400' : 'text-surface-500'}`}>
+                            {change > 0 ? '+' : ''}{change.toFixed(1)}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-sm text-surface-500">
+                        {format(parseISO(entry.date), 'EEEE, MMM d, yyyy')}
+                      </p>
+                      {entry.notes && (
+                        <p className="text-sm text-surface-600 mt-1">{entry.notes}</p>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={() => openEditModal(entry)}
+                      className="btn-ghost p-2"
+                      aria-label="Edit entry"
+                    >
+                      <Edit2 className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => setDeleteConfirm({ isOpen: true, entry })}
+                      className="btn-ghost p-2 text-red-400 hover:text-red-300 hover:bg-red-500/10"
+                      aria-label="Delete entry"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => openEditModal(entry)}
-                    className="p-2 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-lg transition-colors"
-                  >
-                    <Edit2 className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => handleDelete(entry.id)}
-                    className="p-2 hover:bg-red-100 dark:hover:bg-red-900/30 text-red-600 rounded-lg transition-colors"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
@@ -263,6 +344,7 @@ export function Weight() {
               value={formData.weight}
               onChange={(e) => setFormData({ ...formData, weight: e.target.value })}
               required
+              autoFocus
             />
           </div>
           <div>
@@ -280,11 +362,25 @@ export function Weight() {
               Cancel
             </button>
             <button type="submit" className="btn-primary flex-1">
-              {editingEntry ? 'Update' : 'Add'}
+              {editingEntry ? 'Update' : 'Add Entry'}
             </button>
           </div>
         </form>
       </Modal>
+
+      {/* Delete Confirmation */}
+      <ConfirmDialog
+        isOpen={deleteConfirm.isOpen}
+        onClose={() => setDeleteConfirm({ isOpen: false, entry: null })}
+        onConfirm={handleDelete}
+        title="Delete weight entry?"
+        message={deleteConfirm.entry 
+          ? `This will delete your ${deleteConfirm.entry.weight} ${deleteConfirm.entry.unit} entry from ${format(parseISO(deleteConfirm.entry.date), 'MMM d, yyyy')}.`
+          : ''
+        }
+        confirmLabel="Delete"
+        variant="danger"
+      />
     </div>
   );
 }

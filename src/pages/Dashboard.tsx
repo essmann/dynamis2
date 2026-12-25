@@ -1,15 +1,15 @@
 import { useStore } from '../store';
 import { format, subDays, parseISO } from 'date-fns';
 import {
-  LineChart,
-  Line,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
+  Area,
+  AreaChart,
 } from 'recharts';
-import { Scale, Ruler, Dumbbell, TrendingUp, TrendingDown, Minus } from 'lucide-react';
+import { Scale, Ruler, Dumbbell, TrendingUp, TrendingDown, Minus, Flame, Zap, Target } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export function Dashboard() {
@@ -34,118 +34,178 @@ export function Dashboard() {
   const uniqueDays = new Set(exerciseLogs.map((l) => l.date)).size;
   const activeProgram = programs.find((p) => p.isActive);
 
-  const stats = [
-    {
-      label: 'Current Weight',
-      value: latestWeight ? `${latestWeight} ${settings.weightUnit}` : 'No data',
-      icon: Scale,
-      change: weightChange,
-      link: '/weight',
-    },
-    {
-      label: 'Measurements',
-      value: `${measurementEntries.length} entries`,
-      icon: Ruler,
-      link: '/measurements',
-    },
-    {
-      label: 'Workouts Logged',
-      value: `${totalWorkouts}`,
-      icon: Dumbbell,
-      subtitle: `${uniqueDays} unique days`,
-      link: '/exercises',
-    },
-  ];
+  // Calculate streak (consecutive days with workouts)
+  const sortedDates = [...new Set(exerciseLogs.map(l => l.date))].sort().reverse();
+  let streak = 0;
+  const today = format(new Date(), 'yyyy-MM-dd');
+  const yesterday = format(subDays(new Date(), 1), 'yyyy-MM-dd');
+  
+  if (sortedDates[0] === today || sortedDates[0] === yesterday) {
+    streak = 1;
+    for (let i = 1; i < sortedDates.length; i++) {
+      const current = parseISO(sortedDates[i - 1]);
+      const prev = parseISO(sortedDates[i]);
+      const diff = (current.getTime() - prev.getTime()) / (1000 * 60 * 60 * 24);
+      if (diff <= 1) {
+        streak++;
+      } else {
+        break;
+      }
+    }
+  }
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl md:text-3xl font-bold">Dashboard</h1>
-        <p className="text-gray-500 dark:text-gray-400 mt-1">
-          Track your fitness journey
-        </p>
+      {/* Hero Section */}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-surface-900 via-surface-900 to-primary-950 border border-surface-800 p-6 md:p-8">
+        <div className="absolute top-0 right-0 w-64 h-64 bg-primary-500/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
+        <div className="relative">
+          <h1 className="text-3xl md:text-4xl font-bold text-white tracking-tight">
+            {getGreeting()}
+          </h1>
+          <p className="text-surface-400 mt-2 text-lg">
+            {getMotivationalMessage(streak, totalWorkouts)}
+          </p>
+        </div>
+        
+        {/* Quick Stats Row */}
+        <div className="grid grid-cols-3 gap-4 mt-6">
+          <div className="text-center">
+            <div className="flex items-center justify-center gap-1 text-primary-400">
+              <Flame className="w-5 h-5" />
+              <span className="text-2xl font-bold text-white">{streak}</span>
+            </div>
+            <span className="text-xs text-surface-500 uppercase tracking-wide">Day Streak</span>
+          </div>
+          <div className="text-center border-x border-surface-800">
+            <div className="flex items-center justify-center gap-1 text-accent-400">
+              <Zap className="w-5 h-5" />
+              <span className="text-2xl font-bold text-white">{totalWorkouts}</span>
+            </div>
+            <span className="text-xs text-surface-500 uppercase tracking-wide">Workouts</span>
+          </div>
+          <div className="text-center">
+            <div className="flex items-center justify-center gap-1 text-emerald-400">
+              <Target className="w-5 h-5" />
+              <span className="text-2xl font-bold text-white">{uniqueDays}</span>
+            </div>
+            <span className="text-xs text-surface-500 uppercase tracking-wide">Active Days</span>
+          </div>
+        </div>
       </div>
 
       {/* Stats Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {stats.map((stat) => (
-          <Link key={stat.label} to={stat.link} className="card hover:shadow-md transition-shadow">
-            <div className="flex items-start justify-between">
-              <div>
-                <p className="text-sm text-gray-500 dark:text-gray-400">
-                  {stat.label}
-                </p>
-                <p className="text-2xl font-bold mt-1">{stat.value}</p>
-                {stat.subtitle && (
-                  <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                    {stat.subtitle}
-                  </p>
-                )}
-                {stat.change !== undefined && stat.change !== null && (
-                  <div className="flex items-center gap-1 mt-2">
-                    {stat.change > 0 ? (
-                      <>
-                        <TrendingUp className="w-4 h-4 text-green-500" />
-                        <span className="text-sm text-green-500">+{stat.change.toFixed(1)}</span>
-                      </>
-                    ) : stat.change < 0 ? (
-                      <>
-                        <TrendingDown className="w-4 h-4 text-red-500" />
-                        <span className="text-sm text-red-500">{stat.change.toFixed(1)}</span>
-                      </>
-                    ) : (
-                      <>
-                        <Minus className="w-4 h-4 text-gray-400" />
-                        <span className="text-sm text-gray-400">No change</span>
-                      </>
-                    )}
-                  </div>
-                )}
-              </div>
-              <div className="p-3 bg-primary-100 dark:bg-primary-900/30 rounded-lg">
-                <stat.icon className="w-6 h-6 text-primary-600" />
-              </div>
+        <Link to="/weight" className="card group hover:border-surface-700 transition-all duration-150">
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="stat-label">Current Weight</p>
+              <p className="stat-value mt-1">
+                {latestWeight ? `${latestWeight}` : '—'}
+                <span className="text-lg text-surface-500 ml-1">{latestWeight ? settings.weightUnit : ''}</span>
+              </p>
+              {weightChange !== null && (
+                <div className="flex items-center gap-1 mt-2">
+                  {weightChange > 0 ? (
+                    <>
+                      <TrendingUp className="w-4 h-4 text-emerald-400" />
+                      <span className="text-sm text-emerald-400">+{weightChange.toFixed(1)}</span>
+                    </>
+                  ) : weightChange < 0 ? (
+                    <>
+                      <TrendingDown className="w-4 h-4 text-primary-400" />
+                      <span className="text-sm text-primary-400">{weightChange.toFixed(1)}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Minus className="w-4 h-4 text-surface-500" />
+                      <span className="text-sm text-surface-500">No change</span>
+                    </>
+                  )}
+                </div>
+              )}
             </div>
-          </Link>
-        ))}
+            <div className="p-3 bg-surface-800 group-hover:bg-primary-500/20 rounded-xl transition-colors">
+              <Scale className="w-6 h-6 text-primary-400" />
+            </div>
+          </div>
+        </Link>
+
+        <Link to="/measurements" className="card group hover:border-surface-700 transition-all duration-150">
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="stat-label">Measurements</p>
+              <p className="stat-value mt-1">{measurementEntries.length}</p>
+              <p className="text-sm text-surface-500 mt-2">entries logged</p>
+            </div>
+            <div className="p-3 bg-surface-800 group-hover:bg-accent-500/20 rounded-xl transition-colors">
+              <Ruler className="w-6 h-6 text-accent-400" />
+            </div>
+          </div>
+        </Link>
+
+        <Link to="/exercises" className="card group hover:border-surface-700 transition-all duration-150">
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="stat-label">Workouts</p>
+              <p className="stat-value mt-1">{totalWorkouts}</p>
+              <p className="text-sm text-surface-500 mt-2">{uniqueDays} unique days</p>
+            </div>
+            <div className="p-3 bg-surface-800 group-hover:bg-emerald-500/20 rounded-xl transition-colors">
+              <Dumbbell className="w-6 h-6 text-emerald-400" />
+            </div>
+          </div>
+        </Link>
       </div>
 
       {/* Weight Chart */}
-      {recentWeightData.length > 0 && (
+      {recentWeightData.length > 1 && (
         <div className="card">
-          <h2 className="text-lg font-semibold mb-4">Weight Trend (Last 30 Days)</h2>
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="text-lg font-semibold text-white">Weight Trend</h2>
+            <span className="text-sm text-surface-500">Last 30 days</span>
+          </div>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={recentWeightData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#374151" opacity={0.2} />
+              <AreaChart data={recentWeightData}>
+                <defs>
+                  <linearGradient id="weightGradient" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#f43f5e" stopOpacity={0.3} />
+                    <stop offset="100%" stopColor="#f43f5e" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="#27272a" vertical={false} />
                 <XAxis
                   dataKey="date"
-                  tick={{ fontSize: 12 }}
-                  stroke="#9CA3AF"
+                  tick={{ fontSize: 12, fill: '#71717a' }}
+                  axisLine={{ stroke: '#27272a' }}
+                  tickLine={false}
                 />
                 <YAxis
                   domain={['auto', 'auto']}
-                  tick={{ fontSize: 12 }}
-                  stroke="#9CA3AF"
-                  width={50}
+                  tick={{ fontSize: 12, fill: '#71717a' }}
+                  axisLine={false}
+                  tickLine={false}
+                  width={45}
                 />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: '#1F2937',
-                    border: 'none',
+                    backgroundColor: '#1f1f23',
+                    border: '1px solid #3f3f46',
                     borderRadius: '8px',
-                    color: '#F9FAFB',
+                    boxShadow: '0 10px 40px -10px rgba(0,0,0,0.5)',
                   }}
+                  itemStyle={{ color: '#f4f4f5' }}
+                  labelStyle={{ color: '#a1a1aa', marginBottom: '4px' }}
                 />
-                <Line
+                <Area
                   type="monotone"
                   dataKey="weight"
-                  stroke="#0ea5e9"
+                  stroke="#f43f5e"
                   strokeWidth={2}
-                  dot={{ fill: '#0ea5e9', strokeWidth: 0 }}
-                  activeDot={{ r: 6, fill: '#0ea5e9' }}
+                  fill="url(#weightGradient)"
                 />
-              </LineChart>
+              </AreaChart>
             </ResponsiveContainer>
           </div>
         </div>
@@ -155,59 +215,89 @@ export function Dashboard() {
       {activeProgram && (
         <div className="card">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-semibold">Active Program</h2>
-            <Link to="/programs" className="text-primary-600 hover:text-primary-700 text-sm font-medium">
-              View All
+            <h2 className="text-lg font-semibold text-white">Active Program</h2>
+            <Link to="/programs" className="text-sm font-medium text-primary-400 hover:text-primary-300 transition-colors">
+              View All →
             </Link>
           </div>
-          <div className="p-4 bg-gradient-to-r from-primary-500/10 to-accent-500/10 rounded-lg">
-            <h3 className="font-semibold text-lg">{activeProgram.name}</h3>
+          <div className="p-4 bg-surface-800 border border-surface-700 rounded-xl">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-xl bg-primary-500/20 flex items-center justify-center">
+                <Target className="w-6 h-6 text-primary-400" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-white">{activeProgram.name}</h3>
+                <p className="text-sm text-surface-400">
+                  {activeProgram.days.length} workout days
+                </p>
+              </div>
+            </div>
             {activeProgram.description && (
-              <p className="text-gray-500 dark:text-gray-400 mt-1">
+              <p className="text-sm text-surface-500 mt-3 pl-15">
                 {activeProgram.description}
               </p>
             )}
-            <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
-              {activeProgram.days.length} workout days
-            </p>
           </div>
         </div>
       )}
 
       {/* Quick Actions */}
       <div className="card">
-        <h2 className="text-lg font-semibold mb-4">Quick Actions</h2>
+        <h2 className="text-lg font-semibold text-white mb-4">Quick Actions</h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <Link
             to="/weight"
-            className="flex flex-col items-center gap-2 p-4 bg-gray-100 dark:bg-gray-700 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
+            className="flex flex-col items-center gap-3 p-4 bg-surface-800 hover:bg-surface-700 border border-surface-700 hover:border-surface-600 rounded-xl transition-all duration-150 group"
           >
-            <Scale className="w-6 h-6 text-primary-600" />
-            <span className="text-sm font-medium">Log Weight</span>
+            <Scale className="w-6 h-6 text-primary-400 group-hover:scale-110 transition-transform" />
+            <span className="text-sm font-medium text-surface-200">Log Weight</span>
           </Link>
           <Link
             to="/measurements"
-            className="flex flex-col items-center gap-2 p-4 bg-gray-100 dark:bg-gray-700 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
+            className="flex flex-col items-center gap-3 p-4 bg-surface-800 hover:bg-surface-700 border border-surface-700 hover:border-surface-600 rounded-xl transition-all duration-150 group"
           >
-            <Ruler className="w-6 h-6 text-primary-600" />
-            <span className="text-sm font-medium">Log Measurement</span>
+            <Ruler className="w-6 h-6 text-accent-400 group-hover:scale-110 transition-transform" />
+            <span className="text-sm font-medium text-surface-200">Measure</span>
           </Link>
           <Link
             to="/exercises"
-            className="flex flex-col items-center gap-2 p-4 bg-gray-100 dark:bg-gray-700 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
+            className="flex flex-col items-center gap-3 p-4 bg-surface-800 hover:bg-surface-700 border border-surface-700 hover:border-surface-600 rounded-xl transition-all duration-150 group"
           >
-            <Dumbbell className="w-6 h-6 text-primary-600" />
-            <span className="text-sm font-medium">Log Workout</span>
+            <Dumbbell className="w-6 h-6 text-emerald-400 group-hover:scale-110 transition-transform" />
+            <span className="text-sm font-medium text-surface-200">Log Workout</span>
           </Link>
           <Link
             to="/programs"
-            className="flex flex-col items-center gap-2 p-4 bg-gray-100 dark:bg-gray-700 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
+            className="flex flex-col items-center gap-3 p-4 bg-surface-800 hover:bg-surface-700 border border-surface-700 hover:border-surface-600 rounded-xl transition-all duration-150 group"
           >
-            <TrendingUp className="w-6 h-6 text-primary-600" />
-            <span className="text-sm font-medium">View Programs</span>
+            <Target className="w-6 h-6 text-blue-400 group-hover:scale-110 transition-transform" />
+            <span className="text-sm font-medium text-surface-200">Programs</span>
           </Link>
         </div>
       </div>
     </div>
   );
+}
+
+function getGreeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
+function getMotivationalMessage(streak: number, totalWorkouts: number): string {
+  if (totalWorkouts === 0) {
+    return "Ready to start your fitness journey? Let's go.";
+  }
+  if (streak >= 7) {
+    return `${streak} day streak! You're on fire. Keep pushing.`;
+  }
+  if (streak >= 3) {
+    return `${streak} days strong. Consistency builds champions.`;
+  }
+  if (streak >= 1) {
+    return "You showed up. That's what matters.";
+  }
+  return "Time to get back at it. Your next PR awaits.";
 }

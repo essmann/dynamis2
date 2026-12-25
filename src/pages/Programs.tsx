@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useStore } from '../store';
 import { format, parseISO } from 'date-fns';
-import { Plus, ClipboardList, Trash2, Edit2, Play, Check, ChevronDown, ChevronRight } from 'lucide-react';
+import { Plus, ClipboardList, Trash2, Edit2, Play, Check, ChevronDown, ChevronRight, Target } from 'lucide-react';
 import { Modal } from '../components/Modal';
 import { EmptyState } from '../components/EmptyState';
+import { ConfirmDialog } from '../components/ConfirmDialog';
+import { toast } from '../hooks/useToast';
 import type { WorkoutProgram, WorkoutDay, ProgramExercise, ExerciseCategory } from '../types';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -14,6 +16,11 @@ export function Programs() {
   const [editingProgram, setEditingProgram] = useState<WorkoutProgram | null>(null);
   const [expandedProgram, setExpandedProgram] = useState<string | null>(null);
   const [expandedDay, setExpandedDay] = useState<string | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState<{ isOpen: boolean; program: WorkoutProgram | null }>({
+    isOpen: false,
+    program: null,
+  });
+  const deletedProgramRef = useRef<WorkoutProgram | null>(null);
 
   const [formData, setFormData] = useState<{
     name: string;
@@ -35,6 +42,7 @@ export function Programs() {
         description: formData.description || undefined,
         days: formData.days,
       });
+      toast.success('Program updated');
     } else {
       addProgram({
         name: formData.name,
@@ -42,6 +50,7 @@ export function Programs() {
         days: formData.days,
         isActive: false,
       });
+      toast.success('Program created');
     }
 
     closeModal();
@@ -63,9 +72,34 @@ export function Programs() {
     setIsModalOpen(true);
   };
 
-  const handleDelete = (id: string) => {
-    if (confirm('Are you sure you want to delete this program?')) {
-      deleteProgram(id);
+  const handleDelete = () => {
+    if (deleteConfirm.program) {
+      deletedProgramRef.current = deleteConfirm.program;
+      deleteProgram(deleteConfirm.program.id);
+      toast.success('Program deleted', {
+        label: 'Undo',
+        onClick: () => {
+          if (deletedProgramRef.current) {
+            addProgram({
+              name: deletedProgramRef.current.name,
+              description: deletedProgramRef.current.description,
+              days: deletedProgramRef.current.days,
+              isActive: false,
+            });
+            toast.success('Program restored');
+          }
+        },
+      });
+    }
+  };
+
+  const handleSetActive = (programId: string | null) => {
+    setActiveProgram(programId);
+    if (programId) {
+      const program = programs.find(p => p.id === programId);
+      toast.success(`"${program?.name}" is now active`);
+    } else {
+      toast.info('Program deactivated');
     }
   };
 
@@ -147,10 +181,8 @@ export function Programs() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl md:text-3xl font-bold">Workout Programs</h1>
-          <p className="text-gray-500 dark:text-gray-400 mt-1">
-            Create and manage your workout routines
-          </p>
+          <h1 className="text-2xl md:text-3xl font-bold text-white tracking-tight">Programs</h1>
+          <p className="text-surface-400 mt-1">Create and manage your workout routines</p>
         </div>
         <button
           onClick={() => {
@@ -160,7 +192,7 @@ export function Programs() {
           className="btn-primary flex items-center gap-2"
         >
           <Plus className="w-5 h-5" />
-          <span className="hidden sm:inline">Create Program</span>
+          <span className="hidden sm:inline">Create</span>
         </button>
       </div>
 
@@ -168,49 +200,54 @@ export function Programs() {
       {programs.length > 0 ? (
         <div className="space-y-4">
           {programs.map((program) => (
-            <div key={program.id} className="card">
+            <div
+              key={program.id}
+              className={`card transition-all duration-150 ${
+                program.isActive ? 'border-emerald-500/50 bg-emerald-500/5' : ''
+              }`}
+            >
               <div
                 className="flex items-start justify-between cursor-pointer"
                 onClick={() => setExpandedProgram(expandedProgram === program.id ? null : program.id)}
               >
                 <div className="flex items-start gap-3">
-                  {expandedProgram === program.id ? (
-                    <ChevronDown className="w-5 h-5 mt-1 text-gray-400" />
-                  ) : (
-                    <ChevronRight className="w-5 h-5 mt-1 text-gray-400" />
-                  )}
+                  <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
+                    program.isActive ? 'bg-emerald-500/20' : 'bg-surface-800'
+                  }`}>
+                    {expandedProgram === program.id ? (
+                      <ChevronDown className={`w-5 h-5 ${program.isActive ? 'text-emerald-400' : 'text-surface-400'}`} />
+                    ) : (
+                      <Target className={`w-5 h-5 ${program.isActive ? 'text-emerald-400' : 'text-surface-400'}`} />
+                    )}
+                  </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <h3 className="font-semibold text-lg">{program.name}</h3>
+                      <h3 className="font-semibold text-lg text-white">{program.name}</h3>
                       {program.isActive && (
-                        <span className="px-2 py-0.5 bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 text-xs font-medium rounded-full">
-                          Active
-                        </span>
+                        <span className="badge badge-success">Active</span>
                       )}
                     </div>
                     {program.description && (
-                      <p className="text-gray-500 dark:text-gray-400 mt-1">
-                        {program.description}
-                      </p>
+                      <p className="text-surface-400 mt-1">{program.description}</p>
                     )}
-                    <p className="text-sm text-gray-400 dark:text-gray-500 mt-1">
+                    <p className="text-sm text-surface-500 mt-1">
                       {program.days.length} workout days • Created {format(parseISO(program.createdAt), 'MMM d, yyyy')}
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+                <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
                   {!program.isActive ? (
                     <button
-                      onClick={() => setActiveProgram(program.id)}
-                      className="p-2 hover:bg-green-100 dark:hover:bg-green-900/30 text-green-600 rounded-lg transition-colors"
+                      onClick={() => handleSetActive(program.id)}
+                      className="btn-ghost p-2 text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10"
                       title="Set as active"
                     >
                       <Play className="w-5 h-5" />
                     </button>
                   ) : (
                     <button
-                      onClick={() => setActiveProgram(null)}
-                      className="p-2 bg-green-100 dark:bg-green-900/30 text-green-600 rounded-lg"
+                      onClick={() => handleSetActive(null)}
+                      className="p-2 bg-emerald-500/20 text-emerald-400 rounded-lg"
                       title="Currently active"
                     >
                       <Check className="w-5 h-5" />
@@ -218,13 +255,15 @@ export function Programs() {
                   )}
                   <button
                     onClick={() => openEditModal(program)}
-                    className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+                    className="btn-ghost p-2"
+                    title="Edit program"
                   >
                     <Edit2 className="w-5 h-5" />
                   </button>
                   <button
-                    onClick={() => handleDelete(program.id)}
-                    className="p-2 hover:bg-red-100 dark:hover:bg-red-900/30 text-red-600 rounded-lg transition-colors"
+                    onClick={() => setDeleteConfirm({ isOpen: true, program })}
+                    className="btn-ghost p-2 text-red-400 hover:text-red-300 hover:bg-red-500/10"
+                    title="Delete program"
                   >
                     <Trash2 className="w-5 h-5" />
                   </button>
@@ -233,24 +272,24 @@ export function Programs() {
 
               {/* Expanded Program Details */}
               {expandedProgram === program.id && (
-                <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700 space-y-3">
+                <div className="mt-4 pt-4 border-t border-surface-800 space-y-3">
                   {program.days.map((day) => (
                     <div
                       key={day.id}
-                      className="bg-gray-50 dark:bg-gray-700/50 rounded-lg overflow-hidden"
+                      className="bg-surface-800 border border-surface-700 rounded-xl overflow-hidden"
                     >
                       <div
-                        className="flex items-center justify-between p-3 cursor-pointer"
+                        className="flex items-center justify-between p-3 cursor-pointer hover:bg-surface-750 transition-colors"
                         onClick={() => setExpandedDay(expandedDay === day.id ? null : day.id)}
                       >
                         <div className="flex items-center gap-2">
                           {expandedDay === day.id ? (
-                            <ChevronDown className="w-4 h-4 text-gray-400" />
+                            <ChevronDown className="w-4 h-4 text-surface-400" />
                           ) : (
-                            <ChevronRight className="w-4 h-4 text-gray-400" />
+                            <ChevronRight className="w-4 h-4 text-surface-400" />
                           )}
-                          <span className="font-medium">{day.name}</span>
-                          <span className="text-sm text-gray-500">
+                          <span className="font-medium text-white">{day.name}</span>
+                          <span className="text-sm text-surface-500">
                             ({day.exercises.length} exercises)
                           </span>
                         </div>
@@ -260,10 +299,10 @@ export function Programs() {
                           {day.exercises.map((ex, exIdx) => (
                             <div
                               key={exIdx}
-                              className="flex items-center justify-between p-2 bg-white dark:bg-gray-800 rounded-lg text-sm"
+                              className="flex items-center justify-between p-3 bg-surface-900 border border-surface-700 rounded-lg text-sm"
                             >
-                              <span className="font-medium">{getExerciseName(ex.exerciseId)}</span>
-                              <span className="text-gray-500">
+                              <span className="font-medium text-surface-200">{getExerciseName(ex.exerciseId)}</span>
+                              <span className="text-surface-500">
                                 {ex.targetSets} sets × {ex.targetReps} reps
                                 {ex.restSeconds && ` • ${ex.restSeconds}s rest`}
                               </span>
@@ -274,7 +313,7 @@ export function Programs() {
                     </div>
                   ))}
                   {program.days.length === 0 && (
-                    <p className="text-gray-500 dark:text-gray-400 text-center py-4">
+                    <p className="text-surface-500 text-center py-4">
                       No workout days added yet. Edit this program to add days.
                     </p>
                   )}
@@ -314,6 +353,7 @@ export function Programs() {
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               required
+              autoFocus
             />
           </div>
           <div>
@@ -334,7 +374,7 @@ export function Programs() {
               <button
                 type="button"
                 onClick={addDay}
-                className="text-primary-600 hover:text-primary-700 text-sm font-medium"
+                className="text-primary-400 hover:text-primary-300 text-sm font-medium transition-colors"
               >
                 + Add Day
               </button>
@@ -343,7 +383,7 @@ export function Programs() {
               {formData.days.map((day) => (
                 <div
                   key={day.id}
-                  className="p-3 bg-gray-50 dark:bg-gray-700 rounded-lg space-y-3"
+                  className="p-3 bg-surface-800 border border-surface-700 rounded-xl space-y-3"
                 >
                   <div className="flex items-center gap-2">
                     <input
@@ -356,7 +396,7 @@ export function Programs() {
                     <button
                       type="button"
                       onClick={() => removeDay(day.id)}
-                      className="p-2 text-red-500 hover:bg-red-100 dark:hover:bg-red-900/30 rounded-lg"
+                      className="p-2 text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg transition-colors"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -367,10 +407,10 @@ export function Programs() {
                     {day.exercises.map((ex, exIdx) => (
                       <div
                         key={exIdx}
-                        className="flex flex-wrap items-center gap-2 p-2 bg-white dark:bg-gray-800 rounded-lg text-sm"
+                        className="flex flex-wrap items-center gap-2 p-2 bg-surface-900 border border-surface-700 rounded-lg text-sm"
                       >
                         <select
-                          className="input flex-1 min-w-[150px]"
+                          className="input flex-1 min-w-[150px] py-1.5"
                           value={ex.exerciseId}
                           onChange={(e) =>
                             updateExerciseInDay(day.id, exIdx, 'exerciseId', e.target.value)
@@ -388,17 +428,17 @@ export function Programs() {
                         </select>
                         <input
                           type="number"
-                          className="input w-16"
+                          className="input w-16 py-1.5"
                           placeholder="Sets"
                           value={ex.targetSets}
                           onChange={(e) =>
                             updateExerciseInDay(day.id, exIdx, 'targetSets', parseInt(e.target.value) || 0)
                           }
                         />
-                        <span className="text-gray-500">×</span>
+                        <span className="text-surface-500">×</span>
                         <input
                           type="text"
-                          className="input w-20"
+                          className="input w-20 py-1.5"
                           placeholder="Reps"
                           value={ex.targetReps}
                           onChange={(e) =>
@@ -408,7 +448,7 @@ export function Programs() {
                         <button
                           type="button"
                           onClick={() => removeExerciseFromDay(day.id, exIdx)}
-                          className="p-1 text-red-500 hover:bg-red-100 dark:hover:bg-red-900/30 rounded"
+                          className="p-1 text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded transition-colors"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -417,7 +457,7 @@ export function Programs() {
                     <button
                       type="button"
                       onClick={() => addExerciseToDay(day.id)}
-                      className="w-full py-2 text-sm text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-900/20 rounded-lg transition-colors"
+                      className="w-full py-2 text-sm text-primary-400 hover:bg-primary-500/10 rounded-lg transition-colors"
                     >
                       + Add Exercise
                     </button>
@@ -425,7 +465,7 @@ export function Programs() {
                 </div>
               ))}
               {formData.days.length === 0 && (
-                <p className="text-gray-500 dark:text-gray-400 text-center py-4 text-sm">
+                <p className="text-surface-500 text-center py-4 text-sm">
                   No workout days yet. Click "Add Day" to get started.
                 </p>
               )}
@@ -437,11 +477,25 @@ export function Programs() {
               Cancel
             </button>
             <button type="submit" className="btn-primary flex-1">
-              {editingProgram ? 'Update' : 'Create'}
+              {editingProgram ? 'Update' : 'Create Program'}
             </button>
           </div>
         </form>
       </Modal>
+
+      {/* Delete Confirmation */}
+      <ConfirmDialog
+        isOpen={deleteConfirm.isOpen}
+        onClose={() => setDeleteConfirm({ isOpen: false, program: null })}
+        onConfirm={handleDelete}
+        title="Delete program?"
+        message={deleteConfirm.program 
+          ? `This will delete "${deleteConfirm.program.name}" and all its workout days.`
+          : ''
+        }
+        confirmLabel="Delete"
+        variant="danger"
+      />
     </div>
   );
 }
